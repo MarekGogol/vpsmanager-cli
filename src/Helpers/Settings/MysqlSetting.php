@@ -193,7 +193,8 @@ class MysqlSetting extends Setting
             default => 75,
         } : match (true) {
             $ram <= 2 * $gb => 25,
-            $ram <= 4 * $gb => 30,
+            // 30 % of 4 GB left no room for restic prune next to PHP and Node, ms got the OOM killer
+            $ram <= 4 * $gb => 20,
             $ram <= 16 * $gb => 40,
             default => 50,
         };

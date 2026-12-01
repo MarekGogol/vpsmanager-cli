@@ -60,6 +60,15 @@ class BackupTest extends TestCase
         // ms: 3914 MB of RAM
         $this->assertSame('978MiB', Restic::memoryLimit(3914 * 1024 * 1024));
 
+        // ms with a full swap: 739 MB available, restic gets 60 % of it
+        $this->assertSame('443MiB', Restic::memoryLimit(3914 * 1024 * 1024, 739 * 1024 * 1024));
+
+        // Plenty of available memory keeps the quarter of the RAM
+        $this->assertSame('978MiB', Restic::memoryLimit(3914 * 1024 * 1024, 3000 * 1024 * 1024));
+
+        // Never under the minimum
+        $this->assertSame('256MiB', Restic::memoryLimit(3914 * 1024 * 1024, 100 * 1024 * 1024));
+
         // A small server gets at least 256 MiB
         $this->assertSame('256MiB', Restic::memoryLimit(512 * 1024 * 1024));
 

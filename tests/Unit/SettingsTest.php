@@ -125,7 +125,7 @@ class SettingsTest extends TestCase
     public function test_buffer_pool_follows_ram_of_a_shared_server(): void
     {
         $this->assertSame([512 * self::MB, 1], MysqlSetting::bufferPool(2 * self::GB, 10 * self::GB));
-        $this->assertSame([1280 * self::MB, 1], MysqlSetting::bufferPool(4 * self::GB, 10 * self::GB));
+        $this->assertSame([768 * self::MB, 1], MysqlSetting::bufferPool(4 * self::GB, 10 * self::GB));
         $this->assertSame([16 * self::GB, 8], MysqlSetting::bufferPool(32 * self::GB, 100 * self::GB));
 
         // 40 % of 16 GB is 6.4 GB, rounded to chunk × 6 instances (768 MB)

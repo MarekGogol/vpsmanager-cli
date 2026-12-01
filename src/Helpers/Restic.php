@@ -92,6 +92,13 @@ class Restic extends Application
     const MEMORY_LIMIT_SHARE = 0.25;
 
     /**
+     * Part of the available memory of the server (MemAvailable) given to restic at most.
+     *
+     * @var float
+     */
+    const MEMORY_AVAILABLE_SHARE = 0.6;
+
+    /**
      * Lowest soft memory limit of restic in bytes.
      *
      * @var int
@@ -440,7 +447,9 @@ class Restic extends Application
         $env['GOGC'] = '25';
 
         // Soft limit: near it Go collects the garbage more often, e.g. prune with a big index on a server with 4 GB
-        if (empty($env['GOMEMLIMIT']) && $limit = self::memoryLimit((int) (SystemInfo::memInfo()['MemTotal'] ?? 0))) {
+        $memInfo = SystemInfo::memInfo();
+
+        if (empty($env['GOMEMLIMIT']) && $limit = self::memoryLimit((int) ($memInfo['MemTotal'] ?? 0), (int) ($memInfo['MemAvailable'] ?? 0))) {
             $env['GOMEMLIMIT'] = $limit;
         }
 
@@ -450,18 +459,26 @@ class Restic extends Application
     }
 
     /**
-     * Get the soft memory limit of restic (GOMEMLIMIT) by the RAM of the server, e.g. 979MiB for 3.9 GB.
+     * Get the soft memory limit of restic (GOMEMLIMIT) by the RAM of the server, e.g. 979MiB for 3.9 GB, and by
+     * the available memory, a limit above it lets the heap grow until the OOM killer ends restic.
      *
      * @param  int  $memTotal  RAM of the server in bytes, 0 when unknown
+     * @param  int  $memAvailable  available memory in bytes, 0 when unknown
      * @return string|null null when the RAM is unknown
      */
-    public static function memoryLimit(int $memTotal): ?string
+    public static function memoryLimit(int $memTotal, int $memAvailable = 0): ?string
     {
         if ($memTotal <= 0) {
             return null;
         }
 
-        $limit = max(self::MEMORY_LIMIT_MIN, (int) ($memTotal * self::MEMORY_LIMIT_SHARE));
+        $limit = (int) ($memTotal * self::MEMORY_LIMIT_SHARE);
+
+        if ($memAvailable > 0) {
+            $limit = min($limit, (int) ($memAvailable * self::MEMORY_AVAILABLE_SHARE));
+        }
+
+        $limit = max(self::MEMORY_LIMIT_MIN, $limit);
 
         return intdiv($limit, 1024 * 1024).'MiB';
     }
